@@ -1,8 +1,11 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { useChitData } from '../lib/useChitData'
-import { inr, fmtDateTime, fmtDate, monthName } from '../lib/format'
-import { ErrorBox, Loading, NotSetUp, PayBadge } from '../components/Status'
+import { inr, fmtDateTime, fmtDate } from '../lib/format'
+import { ErrorBox, Loading, NotSetUp } from '../components/Status'
+
+const monthYear = (iso) =>
+  iso ? new Date(iso).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : ''
 
 export default function Dashboard() {
   const { user } = useAuth()
@@ -11,15 +14,22 @@ export default function Dashboard() {
   if (d.error) return <ErrorBox text={d.error} />
   if (d.noChit) return <NotSetUp />
 
-  const { chit, members, nameOf, wonIn, cycles, current, payMonth, latest } = d
+  const { chit, members, wonIn, cycles, current, payMonth, latest } = d
   const payCycle = cycles.find((c) => c.month_no === payMonth)
+  const cycleOf = Object.fromEntries(cycles.map((c) => [c.month_no, c]))
   const pot = chit.monthly_amount * members.length
-  const paidCount = members.filter((m) => latest[m.id]?.status === 'confirmed').length
   const myPayment = latest[user.id]
   const myWin = wonIn[user.id]
   const stillIn = members.filter((m) => !wonIn[m.id]).length
-  const winners = cycles.filter((c) => c.status === 'done').reverse()
+  const wonCount = members.length - stillIn
   const spinOpenNow = current && new Date(current.spin_opens_at) <= new Date()
+
+  // Winners first (in month order), then everyone still on the wheel (A–Z).
+  const rows = [...members].sort((a, b) => {
+    const wa = wonIn[a.id] || Infinity
+    const wb = wonIn[b.id] || Infinity
+    return wa !== wb ? wa - wb : a.full_name.localeCompare(b.full_name)
+  })
 
   return (
     <div className="stack-24">
@@ -47,15 +57,10 @@ export default function Dashboard() {
           <span className="stat-note">The winner takes the full pot</span>
         </div>
         <div className="card stat">
-          <span className="stat-label">Collected</span>
-          <span className="stat-value">{paidCount} / {members.length}</span>
-          <div className="bar"><div style={{ width: `${members.length ? (paidCount / members.length) * 100 : 0}%` }} /></div>
-        </div>
-        <div className="card stat">
           <span className="stat-label">You pay this month</span>
           <span className="stat-value">{inr(chit.monthly_amount)}</span>
           <span className="stat-note">
-            {myPayment?.status === 'confirmed' ? 'Paid, thank you' : `by ${fmtDate(payCycle?.pay_by)} · UPI or cash`}
+            {myPayment?.status === 'confirmed' ? 'Paid, thank you' : payCycle ? `by ${fmtDate(payCycle.pay_by)} · UPI or cash` : ''}
           </span>
         </div>
         <div className="card stat">
@@ -68,29 +73,39 @@ export default function Dashboard() {
       <div className="two-col">
         <section className="card flush main-col">
           <div className="card-head">
-            <h2 className="h3">{payCycle ? `${monthName(payCycle.spin_opens_at)} contributions` : 'Contributions'}</h2>
+            <h2 className="h3">Members and winners</h2>
+            <span className="muted small">{wonCount} of {members.length} have won</span>
           </div>
           <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
                   <th scope="col">Member</th>
-                  <th scope="col">Amount</th>
                   <th scope="col">Status</th>
-                  <th scope="col">Took the pot</th>
+                  <th scope="col">Won in</th>
+                  <th scope="col">Received</th>
                 </tr>
               </thead>
               <tbody>
-                {members.map((m) => (
-                  <tr key={m.id}>
-                    <th scope="row">
-                      {m.full_name} {m.id === user.id && <span className="muted">(you)</span>}
-                    </th>
-                    <td>{inr(chit.monthly_amount)}</td>
-                    <td><PayBadge payment={latest[m.id]} payBy={payCycle?.pay_by} /></td>
-                    <td className={wonIn[m.id] ? '' : 'muted'}>{wonIn[m.id] ? `Month ${wonIn[m.id]}` : 'Not yet'}</td>
-                  </tr>
-                ))}
+                {rows.map((m) => {
+                  const won = wonIn[m.id]
+                  return (
+                    <tr key={m.id}>
+                      <th scope="row">
+                        {m.full_name} {m.id === user.id && <span className="muted">(you)</span>}
+                      </th>
+                      <td>
+                        {won
+                          ? <span className="badge badge-green">Won</span>
+                          : <span className="badge badge-gray">Not yet</span>}
+                      </td>
+                      <td className={won ? '' : 'muted'}>
+                        {won ? <>Month {won} <span className="muted">· {monthYear(cycleOf[won]?.spin_opens_at)}</span></> : 'Still on the wheel'}
+                      </td>
+                      <td className={won ? '' : 'muted'}>{won ? inr(pot) : '—'}</td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
@@ -110,19 +125,6 @@ export default function Dashboard() {
               <span className="dark-note">Every month has been spun. The chit is complete.</span>
             )}
             <Link className="btn btn-white" to="/spin">Go to spin room</Link>
-          </section>
-
-          <section className="card stack-14">
-            <h2 className="h3">Past winners</h2>
-            {winners.length === 0 && <p className="muted small">No winners yet.</p>}
-            <div className="stack-12">
-              {winners.slice(0, 6).map((c) => (
-                <div className="row-between small" key={c.month_no}>
-                  <span><b>M{c.month_no}</b> · {nameOf[c.winner_id]}</span>
-                  <span className="muted">{inr(pot)}</span>
-                </div>
-              ))}
-            </div>
           </section>
         </aside>
       </div>

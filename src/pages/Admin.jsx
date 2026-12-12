@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes } from 'react-router-dom'
 import { supabase } from '../supabase'
 import AdminMembers from './AdminMembers'
 import AdminSettings from './AdminSettings'
+import AdminPayments from './AdminPayments'
 import { useChitData, useEligible } from '../lib/useChitData'
 import { inr, firstName, fmtDate, fmtDateTime } from '../lib/format'
 import Wheel, { SPIN_MS, restingRotation, spinRotation } from '../components/Wheel'
@@ -13,8 +14,9 @@ const METHOD_LABEL = {
   member_spin: ['Member spin', 'badge-blue'],
   admin_random: ['Admin random', 'badge-purple'],
   admin_set: ['Admin set', 'badge-amber'],
+  recorded: ['Recorded (past month)', 'badge-gray'],
 }
-const PAY_METHOD = { upi: 'UPI', cash: 'Cash', bank: 'Bank' }
+const PAY_METHOD = { upi: 'UPI', cash: 'Cash', bank: 'Bank', marked: 'Marked by you' }
 
 export default function Admin() {
   return (
@@ -23,6 +25,7 @@ export default function Admin() {
       <main className="container">
         <Routes>
           <Route index element={<AdminBody />} />
+          <Route path="payments" element={<AdminPayments />} />
           <Route path="members" element={<AdminMembers />} />
           <Route path="settings" element={<AdminSettings />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />
@@ -369,6 +372,7 @@ function AdminBody() {
               <div className="row-between"><span className="muted">Total</span><b>{members.length}</b></div>
               <div className="row-between"><span className="muted">Already won</span><b>{Object.keys(wonIn).length}</b></div>
             </div>
+            <Link className="btn btn-outline" to="/admin/payments">Mark payments month by month</Link>
             <Link className="btn btn-outline" to="/admin/members">Add or manage members</Link>
             <Link className="btn btn-outline" to="/admin/settings">Chit settings &amp; schedule</Link>
           </section>

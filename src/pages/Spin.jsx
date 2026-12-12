@@ -108,7 +108,9 @@ export default function Spin() {
   } else {
     label = `Month ${month} winner`
     headline = winnerName
-    sub = `Spun by ${nameOf[viewCycle.spun_by] || 'a member'} at ${fmtTime(viewCycle.spun_at)}. ${firstName(winnerName)} receives ${inr(pot)}.`
+    sub = viewCycle.spun_by
+      ? `Spun by ${nameOf[viewCycle.spun_by] || 'a member'} at ${fmtTime(viewCycle.spun_at)}. ${firstName(winnerName)} receives ${inr(pot)}.`
+      : `${firstName(winnerName)} took month ${month}'s pot of ${inr(pot)}.`
   }
 
   return (

@@ -6,6 +6,7 @@ import { inr, fmtDate, fmtDateTime } from '../lib/format'
 import { ErrorBox, Loading, NotSetUp, PayBadge } from '../components/Status'
 
 const METHODS = { upi: 'UPI', cash: 'Cash', bank: 'Bank transfer' }
+const SHOWN = { ...METHODS, marked: 'Recorded' }
 
 export default function Payments() {
   const { user } = useAuth()
@@ -146,7 +147,7 @@ export default function Payments() {
               <div className="list-row" key={p.id}>
                 <div className="stack-2">
                   <b>Month {p.month_no} · {inr(p.amount)}</b>
-                  <span className="muted small">{METHODS[p.pay_method]} · {fmtDateTime(p.created_at)}</span>
+                  <span className="muted small">{SHOWN[p.pay_method] || p.pay_method} · {fmtDateTime(p.created_at)}</span>
                 </div>
                 <PayBadge payment={p} />
               </div>

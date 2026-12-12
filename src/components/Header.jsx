@@ -51,6 +51,7 @@ export function AdminHeader() {
         </div>
         <nav aria-label="Admin" className="nav nav-dark">
           <NavLink to="/admin" end>Overview</NavLink>
+          <NavLink to="/admin/payments">Payments</NavLink>
           <NavLink to="/admin/members">Members</NavLink>
           <NavLink to="/admin/settings">Chit settings</NavLink>
           <NavLink to="/" end>Member view</NavLink>
